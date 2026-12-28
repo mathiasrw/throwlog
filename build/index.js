@@ -1,9 +1,31 @@
 "use strict";
 exports.__esModule = true;
 var chalk = require('chalk');
-var chromafi = require('chromafi');
+var highlight = require('cli-highlight').highlight;
 var logOutputTo = console.log;
 var logErrorTo = console.error;
+var theme = {
+    attr: chalk.yellow,
+    built_in: chalk.blue,
+    comment: chalk.dim,
+    keyword: chalk.red,
+    literal: chalk.magenta,
+    number: chalk.green,
+    params: chalk.blue,
+    regexp: chalk.magenta,
+    string: chalk.green,
+    title: chalk.green
+};
+// Turns data into JavaScript source, so functions inside objects are shown with their code
+function toSource(data) {
+    if (typeof data !== 'object') {
+        return String(data);
+    }
+    var fns = [];
+    return JSON.stringify(data, function (key, val) { return (typeof val === 'function' ? "[FUNCTION" + (fns.push(String(val)) - 1) + "]" : val); }, 4)
+        .replace(/^( *)"([\w$]+)":/gm, '$1$2:')
+        .replace(/"\[FUNCTION(\d+)\]"/g, function (match, i) { return (i in fns ? fns[i] : match); });
+}
 function echoMsgBox(msg, colorFn, log) {
     if (log === void 0) { log = logOutputTo; }
     var width = 80;
@@ -32,13 +54,10 @@ function dump_(data, logTo) {
     if (!/function|string|object/.test(typeof data)) {
         data = '' + data;
     }
-    logTo(chromafi(data, {
-        indent: 2,
-        lineNumbers: false,
-        colors: {
-            string: chalk.green
-        }
-    }));
+    logTo(highlight(toSource(data), { language: 'javascript', ignoreIllegals: true, theme: theme })
+        .split('\n')
+        .map(function (line) { return ' ' + line; })
+        .join('\n') + '\n');
 }
 exports.dump_ = dump_;
 function dump(data) {
